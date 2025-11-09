@@ -11,7 +11,7 @@
   },
   "hero": {
     "title": "SETU - Your Legal Assistant",
-    "subtitle": "Generate official documents without hassle. Get AI-powered guidance in Hindi and English.",
+    "subtitle": "Generate official documents without hassle. Get AI-powered guidance in multiple Indian languages.",
     "getStarted": "Get Started",
     "tryChat": "Try Chat Assistant"
   },
@@ -54,7 +54,7 @@
     "title": "Why Choose SETU?",
     "noMiddlemen": "No middlemen required",
     "available247": "Available 24/7",
-    "bilingual": "Hindi & English support",
+    "bilingual": "Multilingual support (English, Hindi, Marathi, Bhojpuri, Tamil)",
     "free": "Free to use",
     "aiPowered": "AI-powered guidance",
     "professional": "Professional documents"

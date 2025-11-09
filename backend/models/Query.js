@@ -22,7 +22,7 @@ const querySchema = new mongoose.Schema(
     },
     language: {
       type: String,
-      enum: ['en', 'hi'],
+      enum: ['en', 'hi', 'mr', 'bh', 'ta'],
       default: 'en',
     },
     extractedEntities: {

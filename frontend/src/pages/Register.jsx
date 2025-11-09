@@ -175,7 +175,10 @@ const Register = () => {
               onChange={handleChange}
               options={[
                 { value: 'en', label: 'English' },
-                { value: 'hi', label: 'हिंदी' },
+                { value: 'hi', label: 'हिंदी (Hindi)' },
+                { value: 'mr', label: 'मराठी (Marathi)' },
+                { value: 'bh', label: 'भोजपुरी (Bhojpuri)' },
+                { value: 'ta', label: 'தமிழ் (Tamil)' },
               ]}
             />
           </div>

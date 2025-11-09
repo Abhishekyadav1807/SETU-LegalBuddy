@@ -1,7 +1,10 @@
 import en from './en.json'
 import hi from './hi.json'
+import mr from './mr.json'
+import bh from './bh.json'
+import ta from './ta.json'
 
-const translations = { en, hi }
+const translations = { en, hi, mr, bh, ta }
 
 let currentLanguage = localStorage.getItem('language') || 'en'
 

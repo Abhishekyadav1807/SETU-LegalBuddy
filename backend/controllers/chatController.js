@@ -1,7 +1,7 @@
 const axios = require('axios')
 const Query = require('../models/Query')
 
-// Emergency/Urgent keywords - highest priority (English + Hindi)
+// Emergency/Urgent keywords - highest priority (Multilingual: English, Hindi, Marathi, Bhojpuri, Tamil)
 const emergencyKeywords = [
   // English
   'kidnap', 'kidnapped', 'kidnapping', 'abduction', 'abducted',
@@ -16,7 +16,17 @@ const emergencyKeywords = [
   'आत्महत्या', 'आत्मघाती',
   'बम', 'आतंकवाद', 'आतंकवादी',
   'आपातकाल', 'तत्काल', 'तुरंत', 'अभी मदद', 'खतरा',
-  'गायब', 'लापता', 'मिसिंग', 'गुमशुदा'
+  'गायब', 'लापता', 'मिसिंग', 'गुमशुदा',
+  // Marathi
+  'अपहरण', 'हत्या', 'मारले', 'बलात्कार', 'यौन शोषण',
+  'आत्महत्या', 'आत्मघाती', 'बॉम्ब', 'आतंकवाद',
+  'आपत्कालीन', 'तातडीचे', 'तत्काळ', 'गायब', 'हरवले',
+  // Bhojpuri
+  'अपहरण', 'हत्या', 'मार डालल', 'बलात्कार',
+  'आत्महत्या', 'गायब', 'लापता',
+  // Tamil
+  'கடத்தல்', 'கொலை', 'கொலை செய்தார்', 'பாலியல் துன்புறுத்தல்',
+  'தற்கொலை', 'தற்கொலைக்கு', 'காணாமல்', 'தொலைந்து'
 ]
 
 // Intent keywords organized by priority (English + Hindi)
@@ -135,19 +145,31 @@ const detectIntent = (query) => {
     }
   }
   
-  // Priority 3: Context-based detection for FIR (English + Hindi)
+  // Priority 3: Context-based detection for FIR (Multilingual)
   const hasMoney = contextPatterns.moneyRelated.some(word => queryLower.includes(word))
   const hasIncident = contextPatterns.incidentRelated.some(word => queryLower.includes(word))
   const hasLost = queryLower.includes('lost') || queryLower.includes('lose') || 
                   queryLower.includes('खो') || queryLower.includes('गुम') || queryLower.includes('खो गया') ||
-                  queryLower.includes('खो दिया') || queryLower.includes('खो गई')
+                  queryLower.includes('खो दिया') || queryLower.includes('खो गई') ||
+                  queryLower.includes('हरवले') || queryLower.includes('गमावले') || // Marathi
+                  queryLower.includes('खो गइल') || queryLower.includes('गुम') || // Bhojpuri
+                  queryLower.includes('இழந்தது') || queryLower.includes('தொலைந்தது') // Tamil
   const hasFight = queryLower.includes('fight') || queryLower.includes('brawl') || queryLower.includes('quarrel') ||
-                   queryLower.includes('झगड़ा') || queryLower.includes('मारपीट') || queryLower.includes('हमला')
+                   queryLower.includes('झगड़ा') || queryLower.includes('मारपीट') || queryLower.includes('हमला') ||
+                   queryLower.includes('झगडा') || queryLower.includes('मारामारी') || // Marathi
+                   queryLower.includes('झगड़ा') || queryLower.includes('मारपीट') || // Bhojpuri
+                   queryLower.includes('சண்டை') || queryLower.includes('வாதம்') // Tamil
   const hasProblem = queryLower.includes('problem') || queryLower.includes('issue') || queryLower.includes('trouble') ||
-                     queryLower.includes('समस्या') || queryLower.includes('मुसीबत') || queryLower.includes('परेशानी')
+                     queryLower.includes('समस्या') || queryLower.includes('मुसीबत') || queryLower.includes('परेशानी') ||
+                     queryLower.includes('समस्या') || queryLower.includes('अडचण') || // Marathi
+                     queryLower.includes('समस्या') || queryLower.includes('मुसीबत') || // Bhojpuri
+                     queryLower.includes('பிரச்சனை') || queryLower.includes('சிக்கல்') // Tamil
   const hasStolen = queryLower.includes('stolen') || queryLower.includes('theft') ||
                     queryLower.includes('चोरी') || queryLower.includes('लुट') || queryLower.includes('डकैती') ||
-                    queryLower.includes('चोरी हो') || queryLower.includes('चुरा')
+                    queryLower.includes('चोरी हो') || queryLower.includes('चुरा') ||
+                    queryLower.includes('चोरी') || queryLower.includes('लुटले') || // Marathi
+                    queryLower.includes('चोरी') || queryLower.includes('लुट') || // Bhojpuri
+                    queryLower.includes('திருடப்பட்டது') || queryLower.includes('கொள்ளையடிக்கப்பட்டது') // Tamil
   
   // If user mentions losing money, stolen items, or getting into a fight, it's likely FIR
   if ((hasMoney && hasLost) || hasFight || hasStolen || (hasIncident && hasProblem)) {
@@ -168,31 +190,55 @@ const getSuggestedForm = (intent) => {
   return formMap[intent] || null
 }
 
-// Acknowledgment/Short response patterns (English + Hindi)
+// Acknowledgment/Short response patterns (Multilingual)
 const acknowledgmentPatterns = {
   positive: [
     // English
     'ok', 'okay', 'yes', 'yeah', 'yep', 'sure', 'alright', 'fine', 'good', 'great', 'perfect',
     // Hindi
-    'हां', 'हाँ', 'ठीक', 'ठीक है', 'अच्छा', 'अच्छा है', 'बढ़िया', 'सही', 'सही है', 'ओके', 'ओके है'
+    'हां', 'हाँ', 'ठीक', 'ठीक है', 'अच्छा', 'अच्छा है', 'बढ़िया', 'सही', 'सही है', 'ओके', 'ओके है',
+    // Marathi
+    'होय', 'ठीक', 'ठीक आहे', 'चांगले', 'बरं', 'सही',
+    // Bhojpuri
+    'हां', 'ठीक', 'ठीक बा', 'अच्छा', 'सही',
+    // Tamil
+    'சரி', 'ஆம்', 'நல்லது', 'சரி', 'ஆகட்டும்'
   ],
   thanks: [
     // English
     'thanks', 'thank you', 'thank', 'thx',
     // Hindi
-    'धन्यवाद', 'शुक्रिया', 'थैंक्स', 'थैंक यू'
+    'धन्यवाद', 'शुक्रिया', 'थैंक्स', 'थैंक यू',
+    // Marathi
+    'धन्यवाद', 'आभार', 'थँक्स',
+    // Bhojpuri
+    'धन्यवाद', 'शुक्रिया',
+    // Tamil
+    'நன்றி', 'வணக்கம்'
   ],
   negative: [
     // English
     'no', 'nope', 'nah',
     // Hindi
-    'नहीं', 'न', 'नही'
+    'नहीं', 'न', 'नही',
+    // Marathi
+    'नाही', 'न',
+    // Bhojpuri
+    'नहीं', 'न',
+    // Tamil
+    'இல்லை', 'வேண்டாம்'
   ],
   confirmation: [
     // English
     'got it', 'understood', 'i see', 'clear',
     // Hindi
-    'समझ गया', 'समझा', 'ठीक है', 'सही', 'बस', 'यही', 'कुछ नहीं', 'कुछ नही', 'यही है'
+    'समझ गया', 'समझा', 'ठीक है', 'सही', 'बस', 'यही', 'कुछ नहीं', 'कुछ नही', 'यही है',
+    // Marathi
+    'समजले', 'ठीक', 'बस',
+    // Bhojpuri
+    'समझ गइल', 'ठीक', 'बस',
+    // Tamil
+    'புரிந்தது', 'சரி', 'போதும்'
   ]
 }
 
@@ -397,7 +443,7 @@ const generateAcknowledgmentResponse = (previousIntent, ackType, language, previ
   return 'Is there anything else I can help you with?'
 }
 
-// Emergency response generator
+// Emergency response generator (Multilingual)
 const generateEmergencyResponse = (query, language) => {
   const queryLower = query.toLowerCase()
   
@@ -412,6 +458,48 @@ const generateEmergencyResponse = (query, language) => {
       return 'यह एक गंभीर अपराध है। कृपया तुरंत पुलिस से संपर्क करें (112) और महिला हेल्पलाइन 1091 पर भी कॉल करें। एफआईआर दर्ज करना महत्वपूर्ण है।'
     }
     return 'यह एक गंभीर स्थिति लगती है। कृपया तुरंत पुलिस से संपर्क करें (भारत में 112) और आपातकालीन सेवाओं से मदद लें। आप हमारे एफआईआर फॉर्म का उपयोग करके एक दस्तावेज बना सकते हैं।'
+  }
+  
+  // Marathi emergency responses
+  if (language === 'mr') {
+    if (queryLower.includes('kidnap') || queryLower.includes('abduction') || queryLower.includes('अपहरण')) {
+      return 'हे एक गंभीर बाब आहे. कृपया ताबडतोब पोलिसांशी संपर्क साधा (भारतात 112 डायल करा) आणि अपहरण किंवा हरवलेल्या व्यक्तीसाठी FIR दाखल करा. आमच्या FIR फॉर्मचा वापर करून तुम्ही ताबडतोब दस्तावेज तयार करू शकता.'
+    }
+    if (queryLower.includes('murder') || queryLower.includes('killing') || queryLower.includes('हत्या')) {
+      return 'हे एक अतिशय गंभीर बाब आहे. कृपया ताबडतोब पोलिसांशी संपर्क साधा (112) आणि हत्येच्या बाबतीत FIR दाखल करा. सर्व माहिती आणि साक्षीदारांची माहिती समाविष्ट करा.'
+    }
+    if (queryLower.includes('rape') || queryLower.includes('sexual assault') || queryLower.includes('बलात्कार')) {
+      return 'हे एक गंभीर गुन्हा आहे. कृपया ताबडतोब पोलिसांशी संपर्क साधा (112) आणि महिला हेल्पलाइन 1091 वर देखील कॉल करा. FIR दाखल करणे महत्त्वाचे आहे.'
+    }
+    return 'हे एक गंभीर परिस्थिती वाटते. कृपया ताबडतोब पोलिसांशी संपर्क साधा (भारतात 112) आणि आपत्कालीन सेवांकडून मदद घ्या. तुम्ही आमच्या FIR फॉर्मचा वापर करून दस्तावेज तयार करू शकता.'
+  }
+  
+  // Bhojpuri emergency responses
+  if (language === 'bh') {
+    if (queryLower.includes('kidnap') || queryLower.includes('abduction') || queryLower.includes('अपहरण')) {
+      return 'ई एक गंभीर मामला बा। कृपया तुरंत पुलिस से संपर्क करीं (भारत में 112 डायल करीं) आ अपहरण या लापता व्यक्ति खातिर FIR दर्ज करीं। हमार FIR फॉर्म के उपयोग करके राउर तुरंत एक दस्तावेज बना सकत हईं।'
+    }
+    if (queryLower.includes('murder') || queryLower.includes('killing') || queryLower.includes('हत्या')) {
+      return 'ई एक बहुत गंभीर मामला बा। कृपया तुरंत पुलिस से संपर्क करीं (112) आ हत्या के मामला में FIR दर्ज करीं। सब जानकारी आ गवाह लोग के ब्योरा शामिल करीं।'
+    }
+    if (queryLower.includes('rape') || queryLower.includes('sexual assault') || queryLower.includes('बलात्कार')) {
+      return 'ई एक गंभीर अपराध बा। कृपया तुरंत पुलिस से संपर्क करीं (112) आ महिला हेल्पलाइन 1091 पर भी कॉल करीं। FIR दर्ज करना जरूरी बा।'
+    }
+    return 'ई एक गंभीर स्थिति लगत बा। कृपया तुरंत पुलिस से संपर्क करीं (भारत में 112) आ आपातकालीन सेवा से मदद लीं। राउर हमार FIR फॉर्म के उपयोग करके एक दस्तावेज बना सकत हईं।'
+  }
+  
+  // Tamil emergency responses
+  if (language === 'ta') {
+    if (queryLower.includes('kidnap') || queryLower.includes('abduction') || queryLower.includes('கடத்தல்')) {
+      return 'இது ஒரு தீவிர விஷயம். உடனடியாக காவல்துறையைத் தொடர்பு கொள்ளவும் (இந்தியாவில் 112 ஐ டயல் செய்யவும்) மற்றும் கடத்தல் அல்லது காணாமல் போன நபருக்கு FIR தாக்கல் செய்யவும். எங்கள் FIR படிவத்தைப் பயன்படுத்தி நீங்கள் உடனடியாக ஆவணத்தை உருவாக்கலாம்.'
+    }
+    if (queryLower.includes('murder') || queryLower.includes('killing') || queryLower.includes('கொலை')) {
+      return 'இது மிகவும் தீவிரமான விஷயம். உடனடியாக காவல்துறையைத் தொடர்பு கொள்ளவும் (112) மற்றும் கொலை வழக்கில் FIR தாக்கல் செய்யவும். அனைத்து தகவல்கள் மற்றும் சாட்சிகளின் விவரங்களைச் சேர்க்கவும்.'
+    }
+    if (queryLower.includes('rape') || queryLower.includes('sexual assault') || queryLower.includes('பாலியல் துன்புறுத்தல்')) {
+      return 'இது ஒரு தீவிர குற்றம். உடனடியாக காவல்துறையைத் தொடர்பு கொள்ளவும் (112) மற்றும் பெண்கள் உதவி எண் 1091 ஐயும் அழைக்கவும். FIR தாக்கல் செய்வது முக்கியமானது.'
+    }
+    return 'இது ஒரு தீவிரமான சூழ்நிலையாகத் தெரிகிறது. உடனடியாக காவல்துறையைத் தொடர்பு கொள்ளவும் (இந்தியாவில் 112) மற்றும் அவசர சேவைகளிடமிருந்து உதவி பெறவும். எங்கள் FIR படிவத்தைப் பயன்படுத்தி நீங்கள் ஆவணத்தை உருவாக்கலாம்.'
   }
   
   // English emergency responses
@@ -433,7 +521,7 @@ const generateEmergencyResponse = (query, language) => {
 const generateFallbackResponse = (query, intent, language, previousIntent = null) => {
   const queryLower = query.toLowerCase()
   
-  // More intelligent response generation based on query content
+  // More intelligent response generation based on query content (Multilingual)
   const responses = {
     en: {
       FIR: generateFIRResponse(queryLower, language),
@@ -444,6 +532,30 @@ const generateFallbackResponse = (query, intent, language, previousIntent = null
       GENERAL: generateGeneralResponse(queryLower, language, previousIntent),
     },
     hi: {
+      FIR: generateFIRResponse(queryLower, language),
+      RTI: generateRTIResponse(queryLower, language),
+      RENT: generateRentResponse(queryLower, language),
+      VERIFICATION: generateVerificationResponse(queryLower, language),
+      KYC: generateKYCResponse(queryLower, language),
+      GENERAL: generateGeneralResponse(queryLower, language, previousIntent),
+    },
+    mr: {
+      FIR: generateFIRResponse(queryLower, language),
+      RTI: generateRTIResponse(queryLower, language),
+      RENT: generateRentResponse(queryLower, language),
+      VERIFICATION: generateVerificationResponse(queryLower, language),
+      KYC: generateKYCResponse(queryLower, language),
+      GENERAL: generateGeneralResponse(queryLower, language, previousIntent),
+    },
+    bh: {
+      FIR: generateFIRResponse(queryLower, language),
+      RTI: generateRTIResponse(queryLower, language),
+      RENT: generateRentResponse(queryLower, language),
+      VERIFICATION: generateVerificationResponse(queryLower, language),
+      KYC: generateKYCResponse(queryLower, language),
+      GENERAL: generateGeneralResponse(queryLower, language, previousIntent),
+    },
+    ta: {
       FIR: generateFIRResponse(queryLower, language),
       RTI: generateRTIResponse(queryLower, language),
       RENT: generateRentResponse(queryLower, language),
@@ -537,6 +649,67 @@ const generateFIRResponse = (query, language) => {
   if (queryLower.includes('how') || queryLower.includes('what to do') || queryLower.includes('procedure')) {
     return 'To file an FIR: 1) Visit your nearest police station, 2) Provide complete details of the incident (date, time, location, description, people involved), 3) Use our FIR form to generate a professional document that you can submit. Remember to keep a copy for your records.'
   }
+  
+  // Marathi responses
+  if (language === 'mr') {
+    if (isMoneyLost) {
+      return 'जर तुमचे पैसे हरवले किंवा चोरी झाले असतील, तर तुम्ही ताबडतोब तुमच्या जवळच्या पोलिस स्टेशनमध्ये FIR दाखल करावी. हरवलेली रक्कम, वेळ, ठिकाण आणि इतर तपशील समाविष्ट करा. आमच्या FIR फॉर्मचा वापर करून तुम्ही व्यावसायिक दस्तावेज तयार करू शकता.'
+    }
+    if (isItemLost) {
+      return 'जर तुमची कोणतीही वस्तू हरवली किंवा चोरी झाली असेल, तर ताबडतोब पोलिसांना तक्रार दाखल करा. वस्तूचा तपशील, हरवण्याची वेळ आणि ठिकाण, आणि इतर महत्त्वाची माहिती समाविष्ट करा. आमच्या FIR फॉर्मपासून तुम्ही व्यावसायिक दस्तावेज तयार करू शकता.'
+    }
+    if (isFight) {
+      return 'जर तुम्हाला झगडा, हल्ला किंवा हिंसाचाराचा सामना करावा लागला असेल, तर तुम्ही पोलिसांना FIR दाखल करावी. घटनेची संपूर्ण माहिती, वेळ, ठिकाण आणि साक्षीदारांची माहिती समाविष्ट करा. आमच्या FIR फॉर्मचा वापर करा.'
+    }
+    if (isTheft) {
+      return 'चोरी किंवा डकैतीच्या परिस्थितीत ताबडतोब पोलिसांना FIR दाखल करा. घटनेची संपूर्ण माहिती, चोरी झालेल्या वस्तूंचा तपशील आणि संभाव्य सुराग समाविष्ट करा. आमच्या FIR फॉर्मपासून व्यावसायिक दस्तावेज तयार करा.'
+    }
+    if (isAccident) {
+      return 'दुर्घटनेच्या परिस्थितीत, जर कोणतीही जखम किंवा नुकसान झाले असेल, तर पोलिसांना FIR दाखल करा. दुर्घटनेची वेळ, ठिकाण, वाहन तपशील आणि साक्षीदारांची माहिती समाविष्ट करा.'
+    }
+    return 'कोणत्याही गुन्ह्याची किंवा घटनेची नोंद करण्यासाठी FIR (प्रथम माहिती अहवाल) दाखल करणे महत्त्वाचे आहे. तुम्ही आमच्या FIR फॉर्मचा वापर करून घटनेच्या सर्व माहितीसह व्यावसायिक दस्तावेज तयार करू शकता.'
+  }
+  
+  // Bhojpuri responses
+  if (language === 'bh') {
+    if (isMoneyLost) {
+      return 'अगर राउर पैसा खो गइल बा या चोरी हो गइल बा, त राउर नजदीकी पुलिस स्टेशन में FIR दर्ज करीं। खोइल राशि, समय, जगह आ अन्य ब्योरा शामिल करीं। हमार FIR फॉर्म के उपयोग करके राउर व्यावसायिक दस्तावेज बना सकत हईं।'
+    }
+    if (isItemLost) {
+      return 'अगर राउर कोनो चीज खो गइल बा या चोरी हो गइल बा, त तुरंत पुलिस में शिकायत दर्ज करीं। FIR में चीज के ब्योरा, खोइल समय आ जगह, आ अन्य जरूरी जानकारी शामिल करीं। हमार FIR फॉर्म से राउर व्यावसायिक दस्तावेज बना सकत हईं।'
+    }
+    if (isFight) {
+      return 'अगर राउर झगड़ा, हमला या हिंसा के सामना करना पड़ल बा, त राउर पुलिस में FIR दर्ज करनी चाहीं। घटना के पूरा जानकारी, समय, जगह, आ गवाह लोग के ब्योरा शामिल करीं। हमार FIR फॉर्म के उपयोग करीं।'
+    }
+    if (isTheft) {
+      return 'चोरी या डकैती के स्थिति में तुरंत पुलिस में FIR दर्ज करीं। घटना के पूरा जानकारी, चोरी होइल चीज के ब्योरा, आ संभावित सुराग शामिल करीं। हमार FIR फॉर्म से व्यावसायिक दस्तावेज बनावीं।'
+    }
+    if (isAccident) {
+      return 'दुर्घटना के स्थिति में, अगर कोनो चोट या नुकसान होइल बा, त पुलिस में FIR दर्ज करीं। दुर्घटना के समय, जगह, वाहन ब्योरा आ गवाह लोग के जानकारी शामिल करीं।'
+    }
+    return 'कोनो अपराध या घटना के रिपोर्ट करे खातिर FIR (प्रथम सूचना रिपोर्ट) दर्ज करना जरूरी बा। राउर हमार FIR फॉर्म के उपयोग करके घटना के सब जानकारी के साथ व्यावसायिक दस्तावेज बना सकत हईं।'
+  }
+  
+  // Tamil responses
+  if (language === 'ta') {
+    if (isMoneyLost) {
+      return 'உங்கள் பணம் தொலைந்துவிட்டால் அல்லது திருடப்பட்டால், உடனடியாக உங்கள் அருகிலுள்ள காவல்நிலையத்தில் FIR தாக்கல் செய்ய வேண்டும். தொலைந்த தொகை, நேரம், இடம் மற்றும் பிற விவரங்களைச் சேர்க்கவும். எங்கள் FIR படிவத்தைப் பயன்படுத்தி நீங்கள் தொழில்முறை ஆவணத்தை உருவாக்கலாம்.'
+    }
+    if (isItemLost) {
+      return 'உங்கள் பொருள் தொலைந்துவிட்டால் அல்லது திருடப்பட்டால், உடனடியாக காவல்துறைக்கு புகார் தாக்கல் செய்யவும். பொருளின் விவரங்கள், தொலைந்த நேரம் மற்றும் இடம், மற்றும் பிற முக்கியமான தகவல்களைச் சேர்க்கவும். எங்கள் FIR படிவத்திலிருந்து நீங்கள் தொழில்முறை ஆவணத்தை உருவாக்கலாம்.'
+    }
+    if (isFight) {
+      return 'நீங்கள் சண்டை, தாக்குதல் அல்லது வன்முறையை எதிர்கொண்டிருந்தால், நீங்கள் காவல்துறைக்கு FIR தாக்கல் செய்ய வேண்டும். சம்பவத்தின் முழு விவரங்கள், நேரம், இடம் மற்றும் சாட்சிகளின் விவரங்களைச் சேர்க்கவும். எங்கள் FIR படிவத்தைப் பயன்படுத்தவும்.'
+    }
+    if (isTheft) {
+      return 'திருட்டு அல்லது கொள்ளையடிப்பு நிலைமையில், உடனடியாக காவல்துறைக்கு FIR தாக்கல் செய்யவும். சம்பவத்தின் முழு விவரங்கள், திருடப்பட்ட பொருட்களின் விவரங்கள் மற்றும் சாத்தியமான துப்புகளைச் சேர்க்கவும். எங்கள் FIR படிவத்திலிருந்து தொழில்முறை ஆவணத்தை உருவாக்கவும்.'
+    }
+    if (isAccident) {
+      return 'விபத்து நிலைமையில், காயம் அல்லது குறிப்பிடத்தக்க சேதம் ஏற்பட்டிருந்தால், காவல்துறைக்கு FIR தாக்கல் செய்யவும். விபத்தின் நேரம், இடம், ஈடுபட்ட வாகனங்கள் மற்றும் சாட்சிகளின் தகவல்களைச் சேர்க்கவும்.'
+    }
+    return 'எந்தவொரு குற்றம் அல்லது சம்பவத்தைப் புகாரளிக்க FIR (முதல் தகவல் அறிக்கை) தாக்கல் செய்வது முக்கியமானது. எங்கள் FIR படிவத்தைப் பயன்படுத்தி நீங்கள் சம்பவத்தின் அனைத்து தகவல்களுடன் தொழில்முறை ஆவணத்தை உருவாக்கலாம்.'
+  }
+  
   return 'To file an FIR (First Information Report) for any crime or incident, visit your local police station with complete details. Our FIR form can help you create a professional document with all necessary information including the incident description, date, time, location, and other relevant details.'
 }
 
@@ -550,6 +723,30 @@ const generateRTIResponse = (query, language) => {
     return 'आरटीआई (सूचना का अधिकार) आवेदन दाखिल करने के लिए, आपको उस विभाग के सार्वजनिक सूचना अधिकारी (PIO) की पहचान करनी होगी जिससे आप जानकारी चाहते हैं। आप https://rtionline.gov.in पर ऑनलाइन आवेदन कर सकते हैं या हमारे आरटीआई फॉर्म का उपयोग कर सकते हैं।'
   }
   
+  // Marathi responses
+  if (language === 'mr') {
+    if (queryLower.includes('how') || queryLower.includes('online')) {
+      return 'तुम्ही https://rtionline.gov.in वर ऑनलाइन RTI विनंती दाखल करू शकता, किंवा तुम्ही आमच्या RTI फॉर्मचा वापर करून व्यावसायिक अर्ज तयार करू शकता जो तुम्ही पोस्ट किंवा ईमेलद्वारे सबमिट करू शकता.'
+    }
+    return 'RTI (माहितीचा अधिकार) विनंती दाखल करण्यासाठी, तुम्हाला त्या विभागाच्या सार्वजनिक माहिती अधिकाऱ्याची (PIO) ओळख करावी लागेल ज्याकडून तुम्हाला माहिती हवी आहे. तुम्ही https://rtionline.gov.in वर ऑनलाइन अर्ज करू शकता किंवा आमच्या RTI फॉर्मचा वापर करू शकता.'
+  }
+  
+  // Bhojpuri responses
+  if (language === 'bh') {
+    if (queryLower.includes('how') || queryLower.includes('online')) {
+      return 'राउर https://rtionline.gov.in पर ऑनलाइन RTI अनुरोध दाखिल कर सकत हईं, या राउर हमार RTI फॉर्म के उपयोग करके व्यावसायिक आवेदन बना सकत हईं जे राउर पोस्ट या ईमेल से जमा कर सकत हईं।'
+    }
+    return 'RTI (सूचना के अधिकार) अनुरोध दाखिल करे खातिर, राउर उ विभाग के सार्वजनिक सूचना अधिकारी (PIO) के पहचान करनी होई जेसे राउर जानकारी चाहीं। राउर https://rtionline.gov.in पर ऑनलाइन आवेदन कर सकत हईं या हमार RTI फॉर्म के उपयोग कर सकत हईं।'
+  }
+  
+  // Tamil responses
+  if (language === 'ta') {
+    if (queryLower.includes('how') || queryLower.includes('online')) {
+      return 'நீங்கள் https://rtionline.gov.in இல் ஆன்லைனில் RTI கோரிக்கையை தாக்கல் செய்யலாம், அல்லது எங்கள் RTI படிவத்தைப் பயன்படுத்தி தொழில்முறை விண்ணப்பத்தை உருவாக்கலாம், அதை நீங்கள் அஞ்சல் அல்லது மின்னஞ்சல் மூலம் சமர்ப்பிக்கலாம்.'
+    }
+    return 'RTI (தகவல் உரிமை) கோரிக்கையை தாக்கல் செய்ய, நீங்கள் தகவலை விரும்பும் துறையின் பொது தகவல் அலுவலர் (PIO) ஐ அடையாளம் காண வேண்டும். நீங்கள் https://rtionline.gov.in இல் ஆன்லைனில் விண்ணப்பிக்கலாம் அல்லது எங்கள் RTI படிவத்தைப் பயன்படுத்தலாம்.'
+  }
+  
   // English responses
   if (queryLower.includes('how') || queryLower.includes('online') || queryLower.includes('where')) {
     return 'You can file an RTI request online at https://rtionline.gov.in to seek official information from a government department. Alternatively, you can use our RTI form to generate a professional application that you can submit via post or email.'
@@ -561,6 +758,15 @@ const generateRentResponse = (query, language) => {
   if (language === 'hi') {
     return 'किराया समझौता मकान मालिक और किरायेदार के बीच एक कानूनी दस्तावेज है। इसमें संपत्ति का विवरण, किराया राशि, सुरक्षा जमा, पट्टे की अवधि और शर्तें शामिल होनी चाहिए। हमारे किराया समझौता फॉर्म का उपयोग करें।'
   }
+  if (language === 'mr') {
+    return 'भाडे करार हा मकान मालक आणि भाडेकरू यांच्यातील कायदेशीर दस्तावेज आहे. त्यात मालमत्तेचा तपशील, भाड्याची रक्कम, सुरक्षा ठेव, लीज कालावधी आणि अटी समाविष्ट असाव्यात. आमच्या भाडे करार फॉर्मचा वापर करा.'
+  }
+  if (language === 'bh') {
+    return 'किराया समझौता मकान मालिक आ किरायेदार के बीच एक कानूनी दस्तावेज बा। ईमें संपत्ति के ब्योरा, किराया राशि, सुरक्षा जमा, पट्टा के अवधि आ शर्त शामिल होनी चाहीं। हमार किराया समझौता फॉर्म के उपयोग करीं।'
+  }
+  if (language === 'ta') {
+    return 'வாடகை ஒப்பந்தம் என்பது வீட்டு உரிமையாளர் மற்றும் குடியிருப்பவர் இடையேயான சட்ட ஆவணமாகும். இதில் சொத்து விவரங்கள், வாடகை தொகை, பாதுகாப்பு வைப்பு, குத்தகை காலம் மற்றும் விதிமுறைகள் சேர்க்கப்பட வேண்டும். எங்கள் வாடகை ஒப்பந்த படிவத்தைப் பயன்படுத்தவும்.'
+  }
   return 'A rent agreement is a legal document between landlord and tenant. It should include property details, rent amount, security deposit, lease duration, and terms. Use our Rent Agreement form to generate a professional rental contract.'
 }
 
@@ -568,12 +774,30 @@ const generateVerificationResponse = (query, language) => {
   if (language === 'hi') {
     return 'पुलिस सत्यापन पासपोर्ट, नौकरी, वीजा आदि के लिए आवश्यक है। आपको व्यक्तिगत विवरण, पता और पहचान प्रमाण प्रदान करना होगा। हमारे पुलिस सत्यापन फॉर्म का उपयोग करें।'
   }
+  if (language === 'mr') {
+    return 'पासपोर्ट, नोकरी, व्हिसा इत्यादी अनेक हेतूंसाठी पोलिस सत्यापन आवश्यक आहे. तुम्हाला वैयक्तिक तपशील, पत्ता आणि ओळख पुरावा प्रदान करावा लागेल. आमच्या पोलिस सत्यापन फॉर्मचा वापर करा.'
+  }
+  if (language === 'bh') {
+    return 'पासपोर्ट, नौकरी, वीजा आदि खातिर पुलिस सत्यापन जरूरी बा। राउर व्यक्तिगत ब्योरा, पता आ पहचान प्रमाण देना होई। हमार पुलिस सत्यापन फॉर्म के उपयोग करीं।'
+  }
+  if (language === 'ta') {
+    return 'பாஸ்போர்ட், வேலை, விசா போன்ற பல்வேறு நோக்கங்களுக்கு காவல்துறை சரிபார்ப்பு தேவைப்படுகிறது. நீங்கள் தனிப்பட்ட விவரங்கள், முகவரி மற்றும் அடையாள சான்று வழங்க வேண்டும். எங்கள் காவல்துறை சரிபார்ப்பு படிவத்தைப் பயன்படுத்தவும்.'
+  }
   return 'Police verification is required for various purposes like passport, job, visa, etc. You need to provide personal details, address, and ID proof. Use our Police Verification form to generate a verification request.'
 }
 
 const generateKYCResponse = (query, language) => {
   if (language === 'hi') {
     return 'केवाईसी अपडेट तब आवश्यक है जब आपको अपनी बैंकिंग जानकारी जैसे पता, संपर्क विवरण या दस्तावेज अपडेट करने की आवश्यकता हो। हमारे केवाईसी अपडेट फॉर्म का उपयोग करके एक अनुरोध पत्र बनाएं।'
+  }
+  if (language === 'mr') {
+    return 'KYC अपडेट तेव्हा आवश्यक असते जेव्हा तुम्हाला तुमची बँकिंग माहिती जसे की पत्ता, संपर्क तपशील किंवा दस्तावेज अपडेट करण्याची आवश्यकता असते. आमच्या KYC अपडेट फॉर्मचा वापर करून विनंती पत्र तयार करा.'
+  }
+  if (language === 'bh') {
+    return 'KYC अपडेट तब जरूरी बा जब राउर अपना बैंकिंग जानकारी जइसे पता, संपर्क ब्योरा या दस्तावेज अपडेट करे के जरूरत होई। हमार KYC अपडेट फॉर्म के उपयोग करके एक अनुरोध पत्र बनावीं।'
+  }
+  if (language === 'ta') {
+    return 'KYC புதுப்பிப்பு என்பது உங்கள் வங்கி தகவல்களை முகவரி, தொடர்பு விவரங்கள் அல்லது ஆவணங்கள் போன்றவற்றை புதுப்பிக்க வேண்டியிருக்கும் போது தேவைப்படுகிறது. எங்கள் KYC புதுப்பிப்பு படிவத்தைப் பயன்படுத்தி உங்கள் வங்கிக்கான கோரிக்கை கடிதத்தை உருவாக்கவும்.'
   }
   return 'KYC update is required when you need to update your banking information like address, contact details, or documents. Use our KYC Update form to generate a request letter for your bank.'
 }
@@ -589,6 +813,21 @@ const greetingResponses = {
     'नमस्ते! मैं आपका कानूनी सहायक हूं। मैं एफआईआर, आरटीआई, किराया समझौता, पुलिस सत्यापन और केवाईसी अपडेट जैसे कानूनी दस्तावेजों में मदद कर सकता हूं। आप किस बारे में जानना चाहते हैं?',
     'नमस्कार! मैं आपकी कानूनी दस्तावेजों में सहायता कर सकता हूं। मैं एफआईआर, आरटीआई, किराया समझौता, पुलिस सत्यापन और केवाईसी अपडेट के बारे में जानकारी दे सकता हूं। आज आपको किस चीज़ में मदद चाहिए?',
     'हैलो! मैं आपकी कानूनी दस्तावेज बनाने में मदद कर सकता हूं जैसे एफआईआर, आरटीआई, किराया समझौता, पुलिस सत्यापन और केवाईसी अपडेट। आपको किसमें मदद चाहिए?'
+  ],
+  mr: [
+    'नमस्कार! मी तुमचा कायदेशीर सहाय्यक आहे. मी FIR, RTI, भाडे करार, पोलिस सत्यापन आणि KYC अपडेट सारख्या कायदेशीर दस्तावेजांमध्ये मदत करू शकतो. तुम्हाला काय जाणून घ्यायचे आहे?',
+    'हॅलो! मी तुमच्या कायदेशीर दस्तावेजांमध्ये मदत करू शकतो. मी FIR, RTI, भाडे करार, पोलिस सत्यापन आणि KYC अपडेट बद्दल माहिती देऊ शकतो. आज तुम्हाला कशात मदत हवी आहे?',
+    'नमस्कार! मी तुम्हाला FIR, RTI, भाडे करार, पोलिस सत्यापन आणि KYC अपडेट सारख्या कायदेशीर दस्तावेज तयार करण्यात मदत करू शकतो. तुम्हाला कशात मदत हवी आहे?'
+  ],
+  bh: [
+    'नमस्कार! हम राउर कानूनी सहायक हईं। हम FIR, RTI, किराया समझौता, पुलिस सत्यापन आ KYC अपडेट जइसे कानूनी दस्तावेज में मदद कर सकत हईं। राउर किस बारे में जानना चाहीं?',
+    'हैलो! हम राउर कानूनी दस्तावेज में सहायता कर सकत हईं। हम FIR, RTI, किराया समझौता, पुलिस सत्यापन आ KYC अपडेट के बारे में जानकारी दे सकत हईं। आज राउर किस चीज में मदद चाहीं?',
+    'नमस्कार! हम राउर कानूनी दस्तावेज बनावे में मदद कर सकत हईं जइसे FIR, RTI, किराया समझौता, पुलिस सत्यापन आ KYC अपडेट। राउर किसमें मदद चाहीं?'
+  ],
+  ta: [
+    'வணக்கம்! நான் உங்கள் சட்ட உதவியாளர். நான் FIR, RTI, வாடகை ஒப்பந்தங்கள், காவல்துறை சரிபார்ப்பு மற்றும் KYC புதுப்பிப்புகள் போன்ற சட்ட ஆவணங்களில் உதவ முடியும். நீங்கள் என்ன அறிய விரும்புகிறீர்கள்?',
+    'வணக்கம்! நான் உங்கள் சட்ட ஆவணங்களில் உதவ முடியும். நான் FIR, RTI, வாடகை ஒப்பந்தங்கள், காவல்துறை சரிபார்ப்பு மற்றும் KYC புதுப்பிப்புகள் பற்றி தகவல் வழங்க முடியும். இன்று உங்களுக்கு எதில் உதவி தேவை?',
+    'வணக்கம்! நான் உங்களுக்கு FIR, RTI, வாடकை ஒப்பந்தங்கள், காவல்துறை சரிபார்ப்பு மற்றும் KYC புதுப்பிப்புகள் போன்ற சட்ட ஆவணங்களை உருவாக்க உதவ முடியும். உங்களுக்கு எதில் உதவி தேவை?'
   ]
 }
 
@@ -600,11 +839,26 @@ const generateGeneralResponse = (query, language, previousIntent = null) => {
   const queryLower = query.toLowerCase()
   const queryWords = queryLower.split(/\s+/)
   
-  // Check if this is a vague ending phrase that should get a simple acknowledgment
-  const endingPhrases = ['that\'s it', 'thats it', 'that\'s all', 'thats all', 'nothing else', 'all done', 'done', 'बस', 'यही', 'कुछ नहीं', 'कुछ नही']
+  // Check if this is a vague ending phrase that should get a simple acknowledgment (Multilingual)
+  const endingPhrases = [
+    'that\'s it', 'thats it', 'that\'s all', 'thats all', 'nothing else', 'all done', 'done',
+    'बस', 'यही', 'कुछ नहीं', 'कुछ नही', // Hindi
+    'बस', 'झाले', 'काही नाही', // Marathi
+    'बस', 'झालल', 'कुछ नइखे', // Bhojpuri
+    'போதும்', 'அவ்வளவுதான்', 'வேறு ஒன்றும் இல்லை' // Tamil
+  ]
   if (endingPhrases.some(phrase => queryLower.includes(phrase))) {
     if (language === 'hi') {
       return 'ठीक है। यदि आपको किसी अन्य मदद की आवश्यकता हो, तो बताएं।'
+    }
+    if (language === 'mr') {
+      return 'ठीक आहे. जर तुम्हाला इतर कोणतीही मदद हवी असेल, तर कळवा.'
+    }
+    if (language === 'bh') {
+      return 'ठीक बा। अगर राउर कुछो अन्य मदद के जरूरत होई, त बतावीं।'
+    }
+    if (language === 'ta') {
+      return 'சரி. உங்களுக்கு வேறு எந்த உதவியும் தேவைப்பட்டால், கேளுங்கள்.'
     }
     return 'Alright. If you need any other help, feel free to ask.'
   }
@@ -643,6 +897,48 @@ const generateGeneralResponse = (query, language, previousIntent = null) => {
     }
     // Default with more helpful context
     return 'मैं आपकी कानूनी दस्तावेजों में मदद कर सकता हूं। क्या आपको किसी घटना की रिपोर्ट (एफआईआर), सूचना का अधिकार (आरटीआई), किराया समझौता, पुलिस सत्यापन या बैंक अपडेट (केवाईसी) में मदद चाहिए?'
+  }
+  
+  // Marathi responses
+  if (language === 'mr') {
+    if (queryLower.includes('help') || queryLower.includes('मदत')) {
+      return 'मी तुमच्या कायदेशीर दस्तावेजांमध्ये मदत करू शकतो. मी FIR (घटनांची नोंद), RTI (माहितीचा अधिकार), भाडे करार, पोलिस सत्यापन आणि KYC अपडेट बद्दल माहिती देऊ शकतो. तुम्हाला काय जाणून घ्यायचे आहे?'
+    }
+    if (queryLower.includes('hello') || queryLower.includes('hi') || queryLower.includes('नमस्कार')) {
+      return getRandomResponse(greetingResponses.mr)
+    }
+    if (queryLower.includes('काय') || queryLower.includes('कसे') || queryLower.includes('कुठे')) {
+      return 'मी तुमच्या कायदेशीर दस्तावेजांबद्दल प्रश्नांची उत्तरे देऊ शकतो. तुम्हाला FIR (घटना नोंद), RTI (माहिती), भाडे करार, पोलिस सत्यापन किंवा KYC अपडेट बद्दल जाणून घ्यायचे आहे का?'
+    }
+    return 'मी तुमच्या कायदेशीर दस्तावेजांमध्ये मदत करू शकतो. तुम्हाला घटनेची नोंद (FIR), माहितीचा अधिकार (RTI), भाडे करार, पोलिस सत्यापन किंवा बँक अपडेट (KYC) मध्ये मदत हवी आहे का?'
+  }
+  
+  // Bhojpuri responses
+  if (language === 'bh') {
+    if (queryLower.includes('help') || queryLower.includes('मदद')) {
+      return 'हम राउर कानूनी दस्तावेज में मदद कर सकत हईं। हम FIR (घटना के रिपोर्ट), RTI (सूचना के अधिकार), किराया समझौता, पुलिस सत्यापन आ KYC अपडेट के बारे में जानकारी दे सकत हईं। राउर किस बारे में जानना चाहीं?'
+    }
+    if (queryLower.includes('hello') || queryLower.includes('hi') || queryLower.includes('नमस्कार')) {
+      return getRandomResponse(greetingResponses.bh)
+    }
+    if (queryLower.includes('का') || queryLower.includes('कइसे') || queryLower.includes('कहाँ')) {
+      return 'हम राउर कानूनी दस्तावेज के बारे में सवाल के जवाब दे सकत हईं। का राउर FIR (घटना रिपोर्ट), RTI (सूचना), किराया समझौता, पुलिस सत्यापन या KYC अपडेट के बारे में जानना चाहीं?'
+    }
+    return 'हम राउर कानूनी दस्तावेज में मदद कर सकत हईं। का राउर घटना के रिपोर्ट (FIR), सूचना के अधिकार (RTI), किराया समझौता, पुलिस सत्यापन या बैंक अपडेट (KYC) में मदद चाहीं?'
+  }
+  
+  // Tamil responses
+  if (language === 'ta') {
+    if (queryLower.includes('help') || queryLower.includes('உதவி')) {
+      return 'நான் உங்கள் சட்ட ஆவணங்களில் உதவ முடியும். நான் FIR (நிகழ்வு அறிக்கை), RTI (தகவல் உரிமை), வாடகை ஒப்பந்தங்கள், காவல்துறை சரிபார்ப்பு மற்றும் KYC புதுப்பிப்புகள் பற்றி தகவல் வழங்க முடியும். நீங்கள் என்ன அறிய விரும்புகிறீர்கள்?'
+    }
+    if (queryLower.includes('hello') || queryLower.includes('hi') || queryLower.includes('வணக்கம்')) {
+      return getRandomResponse(greetingResponses.ta)
+    }
+    if (queryLower.includes('என்ன') || queryLower.includes('எப்படி') || queryLower.includes('எங்கே')) {
+      return 'நான் உங்கள் சட்ட ஆவணங்கள் பற்றிய கேள்விகளுக்கு பதிலளிக்க முடியும். நீங்கள் FIR (நிகழ்வு அறிக்கை), RTI (தகவல்), வாடகை ஒப்பந்தம், காவல்துறை சரிபார்ப்பு அல்லது KYC புதுப்பிப்பு பற்றி அறிய விரும்புகிறீர்களா?'
+    }
+    return 'நான் உங்கள் சட்ட ஆவணங்களில் உதவ முடியும். நீங்கள் நிகழ்வு அறிக்கை (FIR), தகவல் உரிமை (RTI), வாடகை ஒப்பந்தம், காவல்துறை சரிபார்ப்பு அல்லது வங்கி புதுப்பிப்பு (KYC) இல் உதவி விரும்புகிறீர்களா?'
   }
   
   // English responses - more context-aware and varied
