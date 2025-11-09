@@ -1,8 +1,9 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { t } from '../i18n/i18n'
+import { useTranslation } from '../hooks/useTranslation'
 
 const ServiceCard = ({ icon, title, description, link }) => {
+  const { t } = useTranslation()
   return (
     <div className="card hover:shadow-lg transition-shadow duration-200">
       <div className="text-4xl mb-4">{icon}</div>

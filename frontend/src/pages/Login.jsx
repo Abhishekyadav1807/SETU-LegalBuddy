@@ -1,14 +1,22 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { t } from '../i18n/i18n'
+import { useTranslation } from '../hooks/useTranslation'
 import FormInput from '../components/FormInput'
 import LoadingSpinner from '../components/LoadingSpinner'
 import toast from 'react-hot-toast'
 
 const Login = () => {
-  const { login } = useAuth()
+  const { login, isAuthenticated, loading: authLoading } = useAuth()
   const navigate = useNavigate()
+  const { t } = useTranslation()
+  
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      navigate('/dashboard')
+    }
+  }, [isAuthenticated, authLoading, navigate])
+  
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -59,6 +67,14 @@ const Login = () => {
     } else {
       toast.error(result.error || t('auth.invalidCredentials'))
     }
+  }
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <LoadingSpinner size="lg" />
+      </div>
+    )
   }
 
   return (

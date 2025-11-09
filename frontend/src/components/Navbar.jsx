@@ -1,12 +1,13 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { t } from '../i18n/i18n'
+import { useTranslation } from '../hooks/useTranslation'
 import LanguageToggle from './LanguageToggle'
 
 const Navbar = () => {
   const { isAuthenticated, user, logout } = useAuth()
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const handleLogout = () => {

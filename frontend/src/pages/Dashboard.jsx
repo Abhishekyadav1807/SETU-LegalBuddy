@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { documentAPI } from '../services/api'
-import { t } from '../i18n/i18n'
+import { useTranslation } from '../hooks/useTranslation'
 import DocumentCard from '../components/DocumentCard'
 import LoadingSpinner from '../components/LoadingSpinner'
 import toast from 'react-hot-toast'
 
 const Dashboard = () => {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const [documents, setDocuments] = useState([])
   const [filteredDocuments, setFilteredDocuments] = useState([])
   const [loading, setLoading] = useState(true)

@@ -1,5 +1,5 @@
 import React from 'react'
-import { t } from '../i18n/i18n'
+import { useTranslation } from '../hooks/useTranslation'
 import ErrorMessage from './ErrorMessage'
 
 const FormInput = ({
@@ -15,6 +15,7 @@ const FormInput = ({
   className = '',
   ...props
 }) => {
+  const { t } = useTranslation()
   const inputId = `input-${name}`
 
   return (

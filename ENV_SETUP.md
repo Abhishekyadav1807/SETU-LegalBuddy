@@ -171,3 +171,4 @@ VITE_API_URL=http://localhost:5000/api
 
 That's it! Your environment is now configured. 🎉
 
+

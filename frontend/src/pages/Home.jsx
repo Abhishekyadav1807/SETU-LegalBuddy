@@ -1,11 +1,13 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { t } from '../i18n/i18n'
+import { useTranslation } from '../hooks/useTranslation'
 import Hero from '../components/Hero'
 import ServiceCard from '../components/ServiceCard'
 
 const Home = () => {
-  const services = [
+  const { t } = useTranslation()
+  
+  const services = useMemo(() => [
     {
       type: 'fir',
       icon: '🚔',
@@ -41,7 +43,7 @@ const Home = () => {
       description: t('services.kyc.description'),
       link: '/documents/kyc',
     },
-  ]
+  ], [t])
 
   return (
     <div className="min-h-screen">

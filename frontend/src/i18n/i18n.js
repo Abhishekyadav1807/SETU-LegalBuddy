@@ -15,9 +15,10 @@ export const setLanguage = (lang) => {
 
 export const getLanguage = () => currentLanguage
 
-export const t = (key, params = {}) => {
+export const t = (key, params = {}, lang = null) => {
+  const language = lang || currentLanguage
   const keys = key.split('.')
-  let value = translations[currentLanguage]
+  let value = translations[language]
   
   for (const k of keys) {
     if (value && value[k]) {

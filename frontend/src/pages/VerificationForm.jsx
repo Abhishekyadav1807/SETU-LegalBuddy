@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { documentAPI } from '../services/api'
-import { t } from '../i18n/i18n'
+import { useTranslation } from '../hooks/useTranslation'
 import FormInput from '../components/FormInput'
 import LoadingSpinner from '../components/LoadingSpinner'
 import toast from 'react-hot-toast'
@@ -9,6 +9,7 @@ import { validateText, validateAge } from '../utils/validation'
 
 const VerificationForm = () => {
   const navigate = useNavigate()
+  const { t } = useTranslation()
   const [formData, setFormData] = useState({
     applicantName: '',
     fatherName: '',

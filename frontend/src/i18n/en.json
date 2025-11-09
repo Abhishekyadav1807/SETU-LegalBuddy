@@ -104,7 +104,9 @@
     "placeholder": "Ask me anything about legal documents...",
     "send": "Send",
     "typing": "AI is typing...",
-    "suggestedForm": "Generate {type} Document"
+    "suggestedForm": "Generate {type} Document",
+    "welcome": "Hello! I'm your AI legal assistant. How can I help you today?",
+    "error": "Sorry, I encountered an error. Please try again."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -117,4 +119,5 @@
     "documentDownloaded": "Document downloaded successfully!"
   }
 }
+
 
